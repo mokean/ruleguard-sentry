@@ -1,0 +1,6 @@
+# Cursor Rules
+
+- Always install Node dependencies using `npm ci` so lockfiles stay deterministic.
+- Indentation: always use 2 spaces, never tabs.
+- Verify deployment config in `scripts/deploy_v1.sh` before modifying `src/server.py`.
+- Run `npm run test` after editing any handler.

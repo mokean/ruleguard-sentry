@@ -1,0 +1,11 @@
+{
+  "name": "sample-service",
+  "version": "1.2.0",
+  "private": true,
+  "scripts": {
+    "dev": "node src/index.js",
+    "build": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "pytest tests/"
+  }
+}
