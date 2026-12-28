@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ruleguard-sentry"
-version = "0.1.0"
+version = "0.2.0"
 description = "An AI agent that audits AGENTS.md, CLAUDE.md, and .cursorrules against real repositories — instrumented and debugged with Sentry Agent Tracing."
 readme = "README.md"
 license = "MIT"
