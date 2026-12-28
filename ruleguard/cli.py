@@ -19,11 +19,11 @@ from ruleguard.telemetry import LocalEnvelopeCollector, init_sentry
 def _build_provider(provider_kind: str, model: str | None) -> Any:
     if provider_kind == "openai-compatible":
         return OpenAICompatibleProvider(model=model)
-    return DeterministicDemoProvider(model=model or "gpt-4o-mini")
+    return DeterministicDemoProvider(model=model or "demo-simulator")
 
 
 def _metrics_dict(m: RunMetrics) -> dict[str, Any]:
-    return {
+    d = {
         "mode": m.mode,
         "provider": m.provider,
         "model": m.model,
@@ -37,13 +37,31 @@ def _metrics_dict(m: RunMetrics) -> dict[str, Any]:
         "total_output_tokens": m.total_output_tokens,
         "total_tokens": m.total_input_tokens + m.total_output_tokens,
         "duration_ms": m.duration_ms,
+        "trace_ids": m.trace_ids,
+        "discovered_rule_files": m.discovered_rule_files,
+        "symlinks_deduped": m.symlinks_deduped,
+        "grounding_passed": m.grounding_passed,
+        "hallucinated_files": m.hallucinated_files,
     }
+    return d
 
 
 def cmd_audit(args: argparse.Namespace) -> int:
     sentry_active = init_sentry()
     provider = _build_provider(args.provider, args.model)
-    agent = RuleGuardAgent(provider=provider, mode=args.mode)
+    progress = None
+    if not args.quiet:
+        def progress(line: str) -> None:
+            print(line, flush=True)
+        print(
+            f"RuleGuard audit | agent: {args.agent_name} | mode: {args.mode} | "
+            f"provider: {getattr(provider, 'provider_name', args.provider)} | "
+            f"model: {getattr(provider, 'model', '')}",
+            flush=True,
+        )
+    agent = RuleGuardAgent(
+        provider=provider, mode=args.mode, agent_name=args.agent_name, progress=progress
+    )
     metrics = agent.run_audit(
         repo_path=args.repo_path,
         conversation_id=args.conversation_id,
@@ -52,10 +70,11 @@ def cmd_audit(args: argparse.Namespace) -> int:
     if sentry_active:
         sentry_sdk.flush(timeout=5.0)
 
-    print(metrics.final_report)
-    if metrics.followup_response:
-        print("\n--- Follow-up Turn ---")
-        print(metrics.followup_response)
+    if progress is None:
+        print(metrics.final_report)
+        if metrics.followup_response:
+            print("\n--- Follow-up Turn ---")
+            print(metrics.followup_response)
     print("\n--- Telemetry Summary ---")
     print(json.dumps({"sentry_enabled": sentry_active, **_metrics_dict(metrics)}, indent=2))
     return 0
@@ -176,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
     p_audit.add_argument("--model", default=os.environ.get("RULEGUARD_MODEL"))
     p_audit.add_argument("--conversation-id", default=None)
     p_audit.add_argument("--follow-up", default=None, help="Optional second turn in the same Sentry Conversation")
+    p_audit.add_argument("--agent-name", default="RuleGuard", help="Agent name recorded in Sentry (gen_ai.agent.name)")
+    p_audit.add_argument("--quiet", action="store_true", help="Only print the final report and telemetry summary")
     p_audit.set_defaults(func=cmd_audit)
 
     p_cmp = sub.add_parser("compare", help="Run buggy vs fixed modes side-by-side")
@@ -203,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=("demo", "openai-compatible"),
         default="demo",
     )
-    p_cap.add_argument("--model", default="gpt-4o-mini")
+    p_cap.add_argument("--model", default=None)
     p_cap.set_defaults(func=cmd_capture_envelope)
 
     args = parser.parse_args(argv)

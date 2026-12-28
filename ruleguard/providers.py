@@ -52,15 +52,15 @@ class OpenAICompatibleProvider:
         model: str | None = None,
         api_key: str | None = None,
         base_url: str | None = None,
-        provider_name: str = "openai",
-        timeout_seconds: float = 45.0,
+        provider_name: str | None = None,
+        timeout_seconds: float = 120.0,
     ) -> None:
         self.model = model or os.environ.get("RULEGUARD_MODEL", "gpt-4o-mini")
         self.api_key = api_key if api_key is not None else os.environ.get("OPENAI_API_KEY", "")
         self.base_url = (
             base_url or os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
         ).rstrip("/")
-        self.provider_name = provider_name
+        self.provider_name = provider_name or os.environ.get("RULEGUARD_PROVIDER_NAME", "openai")
         self.timeout_seconds = timeout_seconds
 
     def complete(
@@ -126,6 +126,10 @@ class OpenAICompatibleProvider:
             "tool_choice": "auto",
             "temperature": 0.1,
         }
+        # Optional output cap so a small local model cannot run away generating thousands of tokens.
+        max_tokens = os.environ.get("RULEGUARD_MAX_TOKENS", "").strip()
+        if max_tokens:
+            payload["max_tokens"] = int(max_tokens)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -174,7 +178,7 @@ class DeterministicDemoProvider:
     serialized messages and tool definitions sent on each turn.
     """
 
-    def __init__(self, model: str = "gpt-4o-mini", provider_name: str = "demo-local") -> None:
+    def __init__(self, model: str = "demo-simulator", provider_name: str = "demo-local") -> None:
         self.model = model
         self.provider_name = provider_name
         self._call_seq = 0
