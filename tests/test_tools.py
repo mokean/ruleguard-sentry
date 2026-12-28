@@ -52,3 +52,30 @@ def test_detect_rule_conflicts():
     assert "package_manager" in categories
     assert "indentation" in categories
     assert res["conflict_count"] == 2
+
+
+def test_strict_validation_rejects_typo_repo_and_hallucinated_file():
+    with pytest.raises(FileNotFoundError):
+        tools.verify_referenced_paths("/nonexistent/target_reps/repo", ["AGENTS.md"])
+    with pytest.raises(FileNotFoundError):
+        tools.verify_package_scripts(SAMPLE_REPO, ["AGENTS.md", ".does-not-exist"])
+    with pytest.raises(FileNotFoundError):
+        tools.detect_rule_conflicts(SAMPLE_REPO, ["NONEXISTENT.md"])
+
+
+def test_symlink_deduplication_and_nested_discovery(tmp_path):
+    (tmp_path / "AGENTS.md").write_text("# Root rules\nCheck `src/app.ts`\n")
+    (tmp_path / "CLAUDE.md").symlink_to("AGENTS.md")
+    pkg = tmp_path / "packages" / "cli"
+    (pkg / "src").mkdir(parents=True)
+    (pkg / "src" / "bin.ts").write_text("export {};\n")
+    (pkg / "AGENTS.md").write_text("# CLI rules\nCheck `src/bin.ts`\n")
+
+    disc = tools.discover_rule_files(str(tmp_path))
+    assert disc["rule_files"] == ["AGENTS.md", "packages/cli/AGENTS.md"]
+    assert disc["symlinks"] == [{"path": "CLAUDE.md", "target": "AGENTS.md"}]
+
+    vp = tools.verify_referenced_paths(str(tmp_path), ["AGENTS.md", "CLAUDE.md", "packages/cli/AGENTS.md"])
+    assert vp["checked_rule_files"] == ["AGENTS.md", "packages/cli/AGENTS.md"]
+    assert len(vp["symlinks_deduped"]) == 1
+    assert any(v["path"] == "src/bin.ts" for v in vp["valid_paths"])
