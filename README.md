@@ -10,9 +10,9 @@ Every model call and tool call is recorded with **Sentry Agent Tracing** (`sentr
 
 ## Demo
 
-[![RuleGuard v2 CLI preview](docs/demo/ruleguard_v2_preview.gif)](docs/demo/ruleguard_v2_cli_recording.mp4)
+[![RuleGuard v2 CLI preview](docs/demo/ruleguard_v2_preview.gif)](https://cdn.jsdelivr.net/gh/mokean/ruleguard-sentry@73fedb5016c77d8edaaa86f74c12657ae60d43cf/docs/demo/ruleguard_v2_cli_recording.mp4)
 
-[Watch the full recording](docs/demo/ruleguard_v2_cli_recording.mp4) of a v2 audit of `getsentry/sentry-mcp` with Qwen2.5-3B-Instruct.
+[Watch the full recording](https://cdn.jsdelivr.net/gh/mokean/ruleguard-sentry@73fedb5016c77d8edaaa86f74c12657ae60d43cf/docs/demo/ruleguard_v2_cli_recording.mp4) of a v2 audit of `getsentry/sentry-mcp` with Qwen2.5-3B-Instruct.
 
 ## What changed in v2
 
